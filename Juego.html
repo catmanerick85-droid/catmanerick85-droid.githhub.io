@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Juego ODS 4 - Ordenar Palabras</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(#e3f0ff, #ffffff);
+      text-align: center;
+      padding: 30px;
+    }
+
+    #start-screen, #game-screen, #end-screen {
+      display: none;
+    }
+
+    #start-screen.active,
+    #game-screen.active,
+    #end-screen.active {
+      display: block;
+      animation: fadeIn 0.6s ease-in-out;
+    }
+
+    #word-container {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .letter {
+      padding: 15px 22px;
+      background: white;
+      border-radius: 10px;
+      font-size: 28px;
+      cursor: grab;
+      border: 2px solid #4a90e2;
+      user-select: none;
+    }
+
+    button {
+      background: #4a90e2;
+      color: white;
+      padding: 12px 25px;
+      font-size: 20px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    @keyframes fadeIn {
+      0% { opacity: 0; transform: translateY(15px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>ODS 4: Juego de Ordenar Palabras</h1>
+
+  <div id="start-screen" class="active">
+    <h2>¡Bienvenido!</h2>
+    <button onclick="startGame()">Iniciar</button>
+  </div>
+
+  <div id="game-screen">
+    <div id="level"></div>
+    <div id="score">Puntos: 0</div>
+    <div id="timer">Tiempo: 40</div>
+    <div id="word-container"></div>
+    <div id="message"></div>
+  </div>
+
+  <div id="end-screen">
+    <h2>Juego Terminado</h2>
+    <p id="final-score"></p>
+    <button onclick="restart()">Jugar de nuevo</button>
+  </div>
+
+  <script>
+    const levels = ["EDUCACION","DOCENTE","APRENDER","INCLUSION","EQUIDAD","ESCUELA","UNIVERSAL","CALIDAD"];
+
+    let currentLevel = 0;
+    let score = 0;
+    let timeLeft = 40;
+    let timer;
+
+    const startScreen = document.getElementById("start-screen");
+    const gameScreen = document.getElementById("game-screen");
+    const endScreen = document.getElementById("end-screen");
+
+    const container = document.getElementById("word-container");
+    const message = document.getElementById("message");
+    const levelText = document.getElementById("level");
+    const scoreText = document.getElementById("score");
+    const timerText = document.getElementById("timer");
+
+    function startGame() {
+      startScreen.classList.remove("active");
+      gameScreen.classList.add("active");
+
+      currentLevel = 0;
+      score = 0;
+      timeLeft = 40;
+
+      scoreText.textContent = `Puntos: ${score}`;
+      timerText.textContent = `Tiempo: ${timeLeft}`;
+
+      loadLevel();
+
+      timer = setInterval(() => {
+        timeLeft--;
+        timerText.textContent = `Tiempo: ${timeLeft}`;
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    function loadLevel() {
+      container.innerHTML = "";
+      message.textContent = "";
+
+      const word = levels[currentLevel];
+      levelText.textContent = `Nivel ${currentLevel + 1} de ${levels.length}`;
+
+      const letters = word.split("").sort(() => Math.random() - 0.5);
+
+      letters.forEach((letter) => {
+        const div = document.createElement("div");
+        div.classList.add("letter");
+        div.textContent = letter;
+        div.draggable = true;
+
+        div.addEventListener("dragstart", (e) => {
+          e.dataTransfer.setData("text", e.target.textContent);
+          e.target.classList.add("dragging");
+        });
+
+        div.addEventListener("dragend", (e) => {
+          e.target.classList.remove("dragging");
+        });
+
+        div.addEventListener("dragover", (e) => e.preventDefault());
+
+        div.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const dragged = document.querySelector(".dragging");
+          const temp = dragged.textContent;
+          dragged.textContent = e.target.textContent;
+          e.target.textContent = temp;
+          checkWord();
+        });
+
+        container.appendChild(div);
+      });
+    }
+
+    function checkWord() {
+      const formed = Array.from(document.querySelectorAll(".letter")).map(l => l.textContent).join("");
+
+      if (formed === levels[currentLevel]) {
+        message.textContent = "¡Correcto!";
+        score += 15;
+        scoreText.textContent = `Puntos: ${score}`;
+
+        setTimeout(() => {
+          currentLevel++;
+          if (currentLevel < levels.length) {
+            loadLevel();
+          } else {
+            endGame();
+          }
+        }, 900);
+      }
+    }
+
+    function endGame() {
+      clearInterval(timer);
+      gameScreen.classList.remove("active");
+      endScreen.classList.add("active");
+      document.getElementById("final-score").textContent = `Tus puntos: ${score}`;
+    }
+
+    function restart() {
+      endScreen.classList.remove("active");
+      startScreen.classList.add("active");
+    }
+  </script>
+</body>
+</html>
